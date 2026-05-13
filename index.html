@@ -1,0 +1,788 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>加减对对碰 | 算式好朋友三关挑战</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(145deg, #2b5e7a 0%, #1d3e52 100%);
+            font-family: 'Segoe UI', 'Comic Neue', 'Chalkboard SE', 'Poppins', system-ui, sans-serif;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-container {
+            max-width: 1400px;
+            width: 100%;
+            background: #fffaf0;
+            border-radius: 56px;
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            padding: 20px 25px 35px;
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: #f3d9b1;
+            border: none;
+            font-size: 1.3rem;
+            font-weight: bold;
+            padding: 10px 24px;
+            border-radius: 60px;
+            color: #3a2a1f;
+            box-shadow: 0 5px 0 #b97f4b;
+            cursor: pointer;
+            transition: 0.08s linear;
+            font-family: inherit;
+        }
+
+        .tab-btn.active {
+            background: #ffbc6e;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #a45d2a;
+        }
+
+        .level-panel {
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .level-panel.active-panel {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+
+        .rule-box {
+            background: #e9dbc9;
+            border-radius: 60px;
+            padding: 10px 18px;
+            text-align: center;
+            font-size: 0.95rem;
+            font-weight: bold;
+            color: #2c552c;
+            margin-bottom: 25px;
+        }
+
+        /* 第一关 卡片网格 */
+        .cards-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+            transition: all 0.1s;
+        }
+        .equation-card {
+            background: white;
+            border-radius: 32px;
+            padding: 20px 28px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 8px 0 #c2a575;
+            cursor: pointer;
+            transition: 0.1s linear;
+            font-family: monospace;
+            color: #c53a1f;
+            min-width: 140px;
+        }
+        .equation-card.selected {
+            background: #fdebb3;
+            box-shadow: 0 0 0 3px #f39c12, 0 4px 0 #c2a575;
+            transform: scale(1.02);
+        }
+        .equation-card.vanish {
+            animation: vanishAnim 0.2s ease forwards;
+            pointer-events: none;
+        }
+        @keyframes vanishAnim {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0); opacity: 0; display: none; }
+        }
+        .progress-info {
+            background: #eadbbe;
+            border-radius: 60px;
+            padding: 8px 20px;
+            display: inline-block;
+            margin: 10px auto;
+            font-weight: bold;
+        }
+        .btn {
+            background: #ffb347;
+            border: none;
+            padding: 8px 24px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #a45d2a;
+            transition: 0.05s linear;
+            font-family: inherit;
+            margin: 0 8px;
+        }
+        .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a45d2a; }
+
+        /* 第二关 分组卡片框 */
+        .groups-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+        }
+        .friend-group {
+            background: #fef1df;
+            border-radius: 32px;
+            padding: 16px;
+            box-shadow: 0 8px 12px rgba(0,0,0,0.1);
+            border: 2px solid #d4b48c;
+            min-width: 230px;
+        }
+        .group-title {
+            text-align: center;
+            font-weight: bold;
+            background: #d9b48b;
+            display: inline-block;
+            padding: 4px 16px;
+            border-radius: 60px;
+            margin-bottom: 12px;
+            color: white;
+        }
+        .eq-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .eq-item {
+            background: white;
+            border-radius: 28px;
+            padding: 10px 18px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            font-family: monospace;
+            text-align: center;
+            box-shadow: 0 3px 0 #c2a575;
+            cursor: pointer;
+            transition: 0.05s;
+            color: #2c5e2c;
+        }
+        .eq-item.crossed {
+            background: #f0c0c0;
+            text-decoration: line-through;
+            opacity: 0.7;
+            box-shadow: 0 1px 0 #9b6e42;
+            transform: translateY(2px);
+        }
+
+        /* 第三关 拖拽式算式构建器 */
+        .numbers-pool {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin: 20px 0;
+        }
+        .num-card {
+            background: #fff2df;
+            width: 70px;
+            height: 70px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #c53a1f;
+            box-shadow: 0 5px 0 #c2a575;
+            cursor: pointer;
+            transition: 0.05s;
+        }
+        .num-card.selected {
+            background: #fdebb3;
+            box-shadow: 0 0 0 3px #f39c12;
+            transform: scale(1.02);
+        }
+        .circles-area {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+        .circle-slot {
+            background: #ffe0b5;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2c5e2c;
+            box-shadow: inset 0 0 0 4px #fff1cf, 0 8px 12px rgba(0,0,0,0.2);
+            cursor: grab;
+        }
+        .circle-slot:active { cursor: grabbing; }
+        .circle-slot.filled {
+            background: #c8e6df;
+            color: #1f4f2d;
+        }
+        .equation-builder {
+            background: #e9dbc9;
+            border-radius: 32px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .builder-title {
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+        .builder-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        .drag-slot {
+            background: #fef3da;
+            border-radius: 40px;
+            padding: 8px 16px;
+            min-width: 80px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            font-family: monospace;
+            box-shadow: inset 0 0 0 1px #fff, 0 2px 4px rgba(0,0,0,0.1);
+            transition: 0.05s;
+        }
+        .drag-slot.empty {
+            background: #f0e2cf;
+            color: #b59a6b;
+        }
+        .drag-slot.drag-over {
+            background: #ffecb3;
+            box-shadow: 0 0 0 2px #f39c12;
+        }
+        .operator {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+        .message {
+            background: #e4d1b3;
+            border-radius: 40px;
+            padding: 8px;
+            margin-top: 20px;
+            text-align: center;
+            font-weight: bold;
+        }
+        @media (max-width: 700px) {
+            .equation-card { font-size: 1.2rem; padding: 12px 20px; min-width: 110px; }
+            .circle-slot { width: 70px; height: 70px; font-size: 1.5rem; }
+            .num-card { width: 55px; height: 55px; font-size: 1.4rem; }
+            .drag-slot { min-width: 60px; font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="tabs">
+        <button class="tab-btn active" data-level="1">🔗 挑战1 · 算式好朋友（配对消失）</button>
+        <button class="tab-btn" data-level="2">✂️ 挑战2 · 找出异类（划去）</button>
+        <button class="tab-btn" data-level="3">🎯 挑战3 · 拖拽数字成算式</button>
+    </div>
+
+    <!-- 第一关：配对后卡片一起消失 -->
+    <div id="level1" class="level-panel active-panel">
+        <div class="rule-box">➕ 规则：加法算式中，两个加数交换位置就是“算式好朋友”。点击算式卡片，再点击它的好朋友，两个卡片会一起消失！</div>
+        <div class="cards-grid" id="level1Grid"></div>
+        <div style="text-align: center; margin: 15px;">
+            <span class="progress-info">✅ 已配对: <span id="pairProgress">0</span> / <span id="totalPairs">0</span> 对</span>
+        </div>
+        <div style="text-align: center;">
+            <button class="btn" id="resetLevel1">🔄 重置挑战</button>
+        </div>
+        <div class="message" id="msg1">✨ 点击算式卡片，再点击它的好朋友（交换加数），配对成功后一起消失！</div>
+    </div>
+
+    <!-- 第二关：每组4个算式，6个框，其中3个好+1个干扰 -->
+    <div id="level2" class="level-panel">
+        <div class="rule-box">🧮 规则：每组中有3个算式是“好朋友”（所用数字相同），请点击划去那个不是好朋友的算式。</div>
+        <div class="groups-container" id="level2Groups"></div>
+        <div style="text-align: center; margin: 15px;">
+            <button class="btn" id="resetLevel2">🔄 重置挑战</button>
+            <button class="btn" id="checkLevel2">✅ 检查答案</button>
+        </div>
+        <div class="message" id="msg2">💡 每组有4个算式，其中1个是捣乱的，点击它就可以划掉。</div>
+    </div>
+
+    <!-- 第三关：拖拽数字到算式槽位 -->
+    <div id="level3" class="level-panel">
+        <div class="rule-box">🎲 规则：先点击数字卡片放入圆圈，然后将圆圈中的数字拖拽到下方算式的空缺处，构建正确的加法和减法算式。</div>
+        <div class="numbers-pool" id="numbersPool"></div>
+        <div class="circles-area">
+            <div class="circle-slot" id="circleA" draggable="true">?</div>
+            <div class="circle-slot" id="circleB" draggable="true">?</div>
+            <div class="circle-slot" id="circleC" draggable="true">?</div>
+        </div>
+        <div class="equation-builder">
+            <div class="builder-title">✨ 将圆圈中的数字拖拽到下方 ❓ 位置，构造算式</div>
+            <div class="builder-row">
+                <div class="drag-slot empty" id="addLeft" data-type="add" data-pos="left">?</div>
+                <span class="operator">+</span>
+                <div class="drag-slot empty" id="addRight" data-type="add" data-pos="right">?</div>
+                <span class="operator">=</span>
+                <div class="drag-slot empty" id="addResult" data-type="add" data-pos="result">?</div>
+                <span style="margin-left:10px;">➡️ 加法</span>
+            </div>
+            <div class="builder-row">
+                <div class="drag-slot empty" id="subLeft" data-type="sub" data-pos="left">?</div>
+                <span class="operator">−</span>
+                <div class="drag-slot empty" id="subRight" data-type="sub" data-pos="right">?</div>
+                <span class="operator">=</span>
+                <div class="drag-slot empty" id="subResult" data-type="sub" data-pos="result">?</div>
+                <span style="margin-left:10px;">➡️ 减法</span>
+            </div>
+            <div class="builder-row">
+                <button class="btn" id="checkEqBtn">✅ 验证算式</button>
+                <button class="btn" id="resetEqBtn">🗑️ 清空算式</button>
+            </div>
+        </div>
+        <div style="text-align: center; margin-top: 15px;">
+            <button class="btn" id="resetLevel3">🔄 清空所有圆圈</button>
+        </div>
+        <div class="message" id="msg3">✨ 拖拽圆圈中的数字到 ❓ 位置，填满加法和减法算式。</div>
+    </div>
+</div>
+
+<script>
+    // ======================= 挑战1 卡片配对消失（不保留，直接移除） =======================
+    let basePairs = [
+        { a:2, b:3 }, { a:4, b:5 }, { a:1, b:8 }, { a:6, b:7 }, { a:3, b:9 },
+        { a:5, b:7 }, { a:2, b:6 }, { a:4, b:8 }, { a:7, b:9 }, { a:1, b:4 }
+    ];
+    let level1Cards = []; // 存储当前剩余的卡片 { text, a, b, pairId }
+    let selectedIndex = null;
+    let pairCount = 0;
+    let totalPairs = basePairs.length;
+
+    function buildShuffledCards() {
+        let cards = [];
+        basePairs.forEach(pair => {
+            cards.push({ text: `${pair.a} + ${pair.b}`, a: pair.a, b: pair.b, pairId: `${pair.a},${pair.b}` });
+            cards.push({ text: `${pair.b} + ${pair.a}`, a: pair.b, b: pair.a, pairId: `${pair.a},${pair.b}` });
+        });
+        // Fisher-Yates 洗牌
+        for (let i = cards.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [cards[i], cards[j]] = [cards[j], cards[i]];
+        }
+        return cards;
+    }
+
+    function renderLevel1() {
+        const container = document.getElementById('level1Grid');
+        container.innerHTML = '';
+        level1Cards.forEach((item, idx) => {
+            const card = document.createElement('div');
+            card.className = 'equation-card';
+            if (selectedIndex === idx) card.classList.add('selected');
+            card.innerText = item.text;
+            card.addEventListener('click', () => {
+                if (selectedIndex === null) {
+                    // 选中当前卡片
+                    selectedIndex = idx;
+                    renderLevel1();
+                } else {
+                    // 尝试配对
+                    const first = level1Cards[selectedIndex];
+                    const second = level1Cards[idx];
+                    if (first.pairId === second.pairId && selectedIndex !== idx) {
+                        // 配对成功，两个卡片一起消失
+                        // 添加消失动画
+                        const cardsDom = document.querySelectorAll('#level1Grid .equation-card');
+                        const card1 = cardsDom[selectedIndex];
+                        const card2 = cardsDom[idx];
+                        card1.classList.add('vanish');
+                        card2.classList.add('vanish');
+                        setTimeout(() => {
+                            // 从数组中删除这两个元素（注意索引变化，先处理大的索引）
+                            let newCards = [...level1Cards];
+                            const idx1 = selectedIndex;
+                            const idx2 = idx;
+                            if (idx1 > idx2) {
+                                newCards.splice(idx1, 1);
+                                newCards.splice(idx2, 1);
+                            } else {
+                                newCards.splice(idx2, 1);
+                                newCards.splice(idx1, 1);
+                            }
+                            level1Cards = newCards;
+                            selectedIndex = null;
+                            pairCount++;
+                            document.getElementById('pairProgress').innerText = pairCount;
+                            if (level1Cards.length === 0) {
+                                showMessage('msg1', '🎉 太棒了！所有算式好朋友都配对消失！挑战1完成！', true);
+                            } else {
+                                showMessage('msg1', `✅ 配对成功！已消除 ${pairCount} 对，还剩 ${totalPairs - pairCount} 对`, true);
+                            }
+                            renderLevel1(); // 重新渲染剩余卡片
+                        }, 200);
+                    } else {
+                        showMessage('msg1', '❌ 它们不是好朋友哦（加数交换位置才算好朋友）', false);
+                        selectedIndex = null;
+                        renderLevel1();
+                    }
+                }
+            });
+            container.appendChild(card);
+        });
+    }
+
+    function resetLevel1() {
+        level1Cards = buildShuffledCards();
+        selectedIndex = null;
+        pairCount = 0;
+        document.getElementById('pairProgress').innerText = '0';
+        renderLevel1();
+        showMessage('msg1', '已重置，重新配对消失游戏！', true);
+    }
+
+    // ======================= 挑战2 每组4个算式，共6组（3个正确 + 1个干扰） =======================
+    const groupsData = [
+        { name: "数字 2,3,5", correct: ["2 + 3 = 5", "3 + 2 = 5", "5 - 2 = 3"], intruder: "4 + 1 = 5" },
+        { name: "数字 4,5,9", correct: ["4 + 5 = 9", "5 + 4 = 9", "9 - 4 = 5"], intruder: "6 + 3 = 9" },
+        { name: "数字 7,8,15", correct: ["7 + 8 = 15", "8 + 7 = 15", "15 - 7 = 8"], intruder: "10 + 5 = 15" },
+        { name: "数字 1,6,7", correct: ["1 + 6 = 7", "6 + 1 = 7", "7 - 1 = 6"], intruder: "2 + 5 = 7" },
+        { name: "数字 3,4,7", correct: ["3 + 4 = 7", "4 + 3 = 7", "7 - 3 = 4"], intruder: "2 + 5 = 7" },
+        { name: "数字 2,4,6", correct: ["2 + 4 = 6", "4 + 2 = 6", "6 - 2 = 4"], intruder: "3 + 3 = 6" }
+    ];
+    let level2Groups = [];
+    groupsData.forEach(group => {
+        let eqs = [...group.correct, group.intruder];
+        for (let i = eqs.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [eqs[i], eqs[j]] = [eqs[j], eqs[i]];
+        }
+        level2Groups.push({ name: group.name, equations: eqs, correctSet: new Set(group.correct) });
+    });
+    let groupCrossed = level2Groups.map(g => new Array(g.equations.length).fill(false));
+
+    function renderLevel2() {
+        const container = document.getElementById('level2Groups');
+        container.innerHTML = '';
+        level2Groups.forEach((group, gIdx) => {
+            const groupDiv = document.createElement('div');
+            groupDiv.className = 'friend-group';
+            const title = document.createElement('div');
+            title.className = 'group-title';
+            title.innerText = group.name;
+            groupDiv.appendChild(title);
+            const eqListDiv = document.createElement('div');
+            eqListDiv.className = 'eq-list';
+            group.equations.forEach((eq, idx) => {
+                const eqDiv = document.createElement('div');
+                eqDiv.className = 'eq-item';
+                if (groupCrossed[gIdx][idx]) eqDiv.classList.add('crossed');
+                eqDiv.innerText = eq;
+                eqDiv.addEventListener('click', () => {
+                    groupCrossed[gIdx][idx] = !groupCrossed[gIdx][idx];
+                    renderLevel2();
+                });
+                eqListDiv.appendChild(eqDiv);
+            });
+            groupDiv.appendChild(eqListDiv);
+            container.appendChild(groupDiv);
+        });
+    }
+
+    function checkLevel2() {
+        for (let gIdx = 0; gIdx < level2Groups.length; gIdx++) {
+            const group = level2Groups[gIdx];
+            const crossed = groupCrossed[gIdx];
+            let intruderIndex = -1;
+            for (let i = 0; i < group.equations.length; i++) {
+                if (!group.correctSet.has(group.equations[i])) {
+                    intruderIndex = i;
+                    break;
+                }
+            }
+            for (let i = 0; i < group.equations.length; i++) {
+                const isIntruder = (i === intruderIndex);
+                if (isIntruder && !crossed[i]) {
+                    showMessage('msg2', `❌ 在“${group.name}”中，算式“${group.equations[i]}”不是好朋友，应该划去！`, false);
+                    return;
+                }
+                if (!isIntruder && crossed[i]) {
+                    showMessage('msg2', `❌ 在“${group.name}”中，“${group.equations[i]}”是好朋友，不应该划去！`, false);
+                    return;
+                }
+            }
+        }
+        showMessage('msg2', '🎉 完全正确！所有捣乱的算式都被划掉了！挑战2成功！', true);
+    }
+
+    function resetLevel2() {
+        groupCrossed = level2Groups.map(g => new Array(g.equations.length).fill(false));
+        renderLevel2();
+        showMessage('msg2', '已重置，重新判断每组中哪个算式是“捣乱”的并划去吧', true);
+    }
+
+    // ======================= 挑战3 拖拽式数字算式 =======================
+    let numbers = [];
+    for (let i = 2; i <= 17; i++) numbers.push(i);
+    let selectedNumber = null;
+    let circles = { a: null, b: null, c: null };
+    let addSlots = { left: null, right: null, result: null };
+    let subSlots = { left: null, right: null, result: null };
+
+    function renderNumbersPool() {
+        const container = document.getElementById('numbersPool');
+        container.innerHTML = '';
+        numbers.forEach(num => {
+            const numDiv = document.createElement('div');
+            numDiv.className = 'num-card';
+            if (selectedNumber === num) numDiv.classList.add('selected');
+            numDiv.innerText = num;
+            numDiv.addEventListener('click', () => {
+                if (selectedNumber === num) selectedNumber = null;
+                else selectedNumber = num;
+                renderNumbersPool();
+                showMessage('msg3', `已选中数字 ${num}，点击圆圈填入`, true);
+            });
+            container.appendChild(numDiv);
+        });
+    }
+
+    function renderCircles() {
+        const circleA = document.getElementById('circleA');
+        const circleB = document.getElementById('circleB');
+        const circleC = document.getElementById('circleC');
+        circleA.innerText = circles.a !== null ? circles.a : '?';
+        circleB.innerText = circles.b !== null ? circles.b : '?';
+        circleC.innerText = circles.c !== null ? circles.c : '?';
+        [circleA, circleB, circleC].forEach(circle => {
+            if (circle.innerText !== '?') {
+                circle.setAttribute('draggable', 'true');
+                circle.style.cursor = 'grab';
+            } else {
+                circle.setAttribute('draggable', 'false');
+                circle.style.cursor = 'default';
+            }
+        });
+    }
+
+    function fillCircle(slotId) {
+        if (selectedNumber === null) {
+            showMessage('msg3', '请先点击数字卡片选中一个数字', false);
+            return;
+        }
+        const used = Object.values(circles).filter(v => v !== null);
+        if (used.includes(selectedNumber)) {
+            showMessage('msg3', `数字 ${selectedNumber} 已经使用过了，每个数字只能用一次`, false);
+            return;
+        }
+        if (slotId === 'a') circles.a = selectedNumber;
+        else if (slotId === 'b') circles.b = selectedNumber;
+        else if (slotId === 'c') circles.c = selectedNumber;
+        selectedNumber = null;
+        renderNumbersPool();
+        renderCircles();
+        showMessage('msg3', `已填入数字，现在将圆圈中的数字拖拽到下方算式槽位`, true);
+    }
+
+    function updateSlotDisplays() {
+        const slots = {
+            addLeft: addSlots.left, addRight: addSlots.right, addResult: addSlots.result,
+            subLeft: subSlots.left, subRight: subSlots.right, subResult: subSlots.result
+        };
+        for (const [id, val] of Object.entries(slots)) {
+            const el = document.getElementById(id);
+            if (val !== null) {
+                el.innerText = val;
+                el.classList.remove('empty');
+            } else {
+                el.innerText = '?';
+                el.classList.add('empty');
+            }
+        }
+    }
+
+    function resetEquationSlots() {
+        addSlots = { left: null, right: null, result: null };
+        subSlots = { left: null, right: null, result: null };
+        updateSlotDisplays();
+        showMessage('msg3', '算式已清空，可以重新拖拽数字', true);
+    }
+
+    function validateEquations() {
+        const { a, b, c } = circles;
+        if (a === null || b === null || c === null) {
+            showMessage('msg3', '请先将三个圆圈填满数字', false);
+            return;
+        }
+        const numbersSet = new Set([a, b, c]);
+        let addValid = false;
+        if (addSlots.left !== null && addSlots.right !== null && addSlots.result !== null) {
+            if (numbersSet.has(addSlots.left) && numbersSet.has(addSlots.right) && numbersSet.has(addSlots.result) && (addSlots.left + addSlots.right === addSlots.result)) {
+                addValid = true;
+            }
+        }
+        let subValid = false;
+        if (subSlots.left !== null && subSlots.right !== null && subSlots.result !== null) {
+            if (numbersSet.has(subSlots.left) && numbersSet.has(subSlots.right) && numbersSet.has(subSlots.result) && (subSlots.left - subSlots.right === subSlots.result)) {
+                subValid = true;
+            }
+        }
+        if (addValid && subValid) {
+            showMessage('msg3', '🎉 完全正确！加法和减法算式都正确，挑战3成功！', true);
+        } else {
+            let msg = '';
+            if (!addValid) msg += '加法算式不正确（需使用圆圈中的三个数字且结果正确）；';
+            if (!subValid) msg += '减法算式不正确（需使用圆圈中的三个数字且结果正确）。';
+            showMessage('msg3', `❌ ${msg}`, false);
+        }
+    }
+
+    function initDragAndDrop() {
+        const circlesElements = ['circleA', 'circleB', 'circleC'];
+        circlesElements.forEach(id => {
+            const el = document.getElementById(id);
+            el.addEventListener('dragstart', (e) => {
+                const val = parseInt(el.innerText);
+                if (isNaN(val)) {
+                    e.preventDefault();
+                    return false;
+                }
+                e.dataTransfer.setData('text/plain', val);
+                e.dataTransfer.effectAllowed = 'copy';
+            });
+        });
+        const slotIds = ['addLeft', 'addRight', 'addResult', 'subLeft', 'subRight', 'subResult'];
+        slotIds.forEach(id => {
+            const slot = document.getElementById(id);
+            slot.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+                slot.classList.add('drag-over');
+            });
+            slot.addEventListener('dragleave', () => {
+                slot.classList.remove('drag-over');
+            });
+            slot.addEventListener('drop', (e) => {
+                e.preventDefault();
+                slot.classList.remove('drag-over');
+                const draggedValue = parseInt(e.dataTransfer.getData('text/plain'));
+                if (isNaN(draggedValue)) return;
+                const circleValues = [circles.a, circles.b, circles.c].filter(v => v !== null);
+                if (!circleValues.includes(draggedValue)) {
+                    showMessage('msg3', `数字 ${draggedValue} 不在圆圈中，请先填入圆圈`, false);
+                    return;
+                }
+                if (id.startsWith('add')) {
+                    if (id === 'addLeft') addSlots.left = draggedValue;
+                    else if (id === 'addRight') addSlots.right = draggedValue;
+                    else if (id === 'addResult') addSlots.result = draggedValue;
+                } else if (id.startsWith('sub')) {
+                    if (id === 'subLeft') subSlots.left = draggedValue;
+                    else if (id === 'subRight') subSlots.right = draggedValue;
+                    else if (id === 'subResult') subSlots.result = draggedValue;
+                }
+                updateSlotDisplays();
+                showMessage('msg3', `已填入数字 ${draggedValue}，继续拖拽完成算式`, true);
+            });
+        });
+    }
+
+    function resetLevel3() {
+        circles = { a: null, b: null, c: null };
+        selectedNumber = null;
+        renderNumbersPool();
+        renderCircles();
+        resetEquationSlots();
+        showMessage('msg3', '已清空圆圈和算式，重新选择数字并拖拽吧', true);
+    }
+
+    function showMessage(msgId, text, isGood = true) {
+        const msgDiv = document.getElementById(msgId);
+        msgDiv.innerText = text;
+        msgDiv.style.color = isGood ? '#2a6b2f' : '#b45116';
+        setTimeout(() => {
+            if (document.getElementById(msgId).innerText === text) {
+                document.getElementById(msgId).style.color = '#b45116';
+            }
+        }, 2000);
+    }
+
+    function initLevel1() {
+        level1Cards = buildShuffledCards();
+        selectedIndex = null;
+        pairCount = 0;
+        document.getElementById('pairProgress').innerText = '0';
+        document.getElementById('totalPairs').innerText = totalPairs;
+        renderLevel1();
+        document.getElementById('resetLevel1').onclick = resetLevel1;
+    }
+    function initLevel2() {
+        renderLevel2();
+        document.getElementById('resetLevel2').onclick = resetLevel2;
+        document.getElementById('checkLevel2').onclick = checkLevel2;
+    }
+    function initLevel3() {
+        renderNumbersPool();
+        renderCircles();
+        document.getElementById('circleA').onclick = () => fillCircle('a');
+        document.getElementById('circleB').onclick = () => fillCircle('b');
+        document.getElementById('circleC').onclick = () => fillCircle('c');
+        document.getElementById('checkEqBtn').onclick = validateEquations;
+        document.getElementById('resetEqBtn').onclick = resetEquationSlots;
+        document.getElementById('resetLevel3').onclick = resetLevel3;
+        resetEquationSlots();
+        initDragAndDrop();
+    }
+
+    initLevel1();
+    initLevel2();
+    initLevel3();
+
+    const tabs = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.level-panel');
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const level = tab.dataset.level;
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            panels.forEach(p => p.classList.remove('active-panel'));
+            document.getElementById(`level${level}`).classList.add('active-panel');
+            if (level === '1') initLevel1();
+            if (level === '2') initLevel2();
+            if (level === '3') initLevel3();
+        });
+    });
+</script>
+</body>
+</html>
